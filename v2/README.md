@@ -52,6 +52,8 @@ Environment and IP were not needed for this brief.
 
 ## 2. Architecture
 
+<img src="renders/v2_annotated.png" alt="Annotated side view" width="900" />
+
 ```
 Chassis tub (FDM)  ── 2× N20 gear-motors in clip brackets → wheels behind skirts (TPU tyres)
    │                 ball casters front + rear · 2S 18650 pack at the REAR (counterweight)
