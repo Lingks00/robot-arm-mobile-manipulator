@@ -13,6 +13,12 @@
 
 </div>
 
+> 🆕 **[v2 redesign →](v2/README.md)**: fully enclosed, balanced (both arm motors at the base, driving the forearm through a parallelogram), a turntable on a bearing, bus servos, and FDM + SLA printing. Parametric CadQuery model with STEP and STL files.
+>
+> <img src="v2/renders/v2_hero.png" alt="v2" width="420" />
+
+
+
 ---
 
 ## Design
