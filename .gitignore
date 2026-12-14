@@ -8,3 +8,7 @@ Thumbs.db
 slprj/
 *.slxc
 *.mexw64
+
+# FEA intermediate geometry
+v2/fea/_*.step
+__pycache__/

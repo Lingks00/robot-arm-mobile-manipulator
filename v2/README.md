@@ -6,7 +6,7 @@
 
 <img src="https://img.shields.io/badge/CadQuery-374151?style=flat" /> <img src="https://img.shields.io/badge/FDM_PETG-2563EB?style=flat" /> <img src="https://img.shields.io/badge/SLA_resin-7C3AED?style=flat" /> <img src="https://img.shields.io/badge/Bus_servos-STS3215-F97316?style=flat" /> <img src="https://img.shields.io/badge/Design_method-%C3%86RGO%2B-D97757?style=flat" />
 
-<img src="renders/v2_hero.png" alt="Mobile Robot Arm v2" width="760" />
+<img src="renders/v2d_hero.png" alt="Mobile Robot Arm v2" width="820" />
 
 </div>
 
@@ -33,6 +33,51 @@ Selected with the [ÆRGO+](https://github.com/Lingks00/aergo-plus) lens selector
 - **Prototyping**: what to print first.
 
 Environment and IP were not needed for this brief.
+
+## Detailed design and validation
+
+The concept was developed into a **detailed CAD model with every bought component placed** ([`cad/robot_v2_detailed.py`](cad/robot_v2_detailed.py) → `exports_detailed/robot_v2_detailed.step`, which opens in Fusion 360). It was then checked in three ways.
+
+<table>
+<tr>
+<td width="50%"><img src="renders/v2d_xray.png" /><br/><sub><b>X-ray view</b>: every component inside the enclosure. 3 × STS3215, 2 × SCS0009, 2S 18650 pack, ESP32, bus-servo driver, DRV8833, buck, 2 × N20, 6808 bearing, 2 ball casters</sub></td>
+<td width="50%"><img src="renders/v2d_exploded.png" /><br/><sub><b>Exploded view</b>: build order is tub (battery, yaw servo, motors, boards) → snap-on lid → bearing → turntable block (shoulder and elbow servos) → arm</sub></td>
+</tr>
+</table>
+
+### 1. Packaging check ([`cad/packaging_check.py`](cad/packaging_check.py))
+Every pair of the 30 solids is intersected in three arm poses. The first run found **10 clashes**, all now fixed:
+
+| Clash found | Fix |
+|---|---|
+| Shoulder and elbow servos breaking through the block walls | Servos re-oriented vertically, back to back; block widened to 96 mm |
+| Wrist housing overlapping the forearm end | Wrist moved 13 mm forward |
+| Elbow cross-tube vs upper-arm bore | Bore enlarged to a 16.4 mm journal |
+| Caster balls through the floor; rear caster vs battery | Printed caster cups added; battery moved onto a shelf above the cup |
+| Tyres touching the lid | Wheel diameter 64 → 60 mm |
+| ESP32 and bus driver on top of the front caster cup | Boards split either side of the cup; standoffs at the board corners |
+
+**Result: 0 clashes in all three poses.**
+
+### 2. Stress tests: FEA ([`cad/fea.py`](cad/fea.py))
+Linear-static finite-element analysis using a Gmsh tetrahedral mesh and scikit-fem quadratic elements, on the two most loaded printed parts. Material is PETG (E = 2.1 GPa). For FDM layer weakness, the allowable stress is derated to **25 MPa**. Loads are the worst static case (arm horizontal, 50 g payload) **× 3** for acceleration and knocks.
+
+| Part | Load case | Peak von Mises | Safety factor | Max deflection |
+|---|---|---:|---:|---:|
+| Upper arm | 3.9 N at the elbow, fixed at the shoulder horn | **0.6 MPa** | **≈ 40** | 0.08 mm |
+| Turntable and shoulder block | 4.7 N arm weight + 0.97 N·m shoulder torque, fixed at the bearing hub | **2.0 MPa** | **≈ 12** | 0.04 mm |
+
+<table>
+<tr>
+<td width="50%"><img src="fea/fea_upper_arm.png" /><br/><sub>Upper arm: stress concentrates at the shoulder-hub root (deflection exaggerated × 200)</sub></td>
+<td width="50%"><img src="fea/fea_turntable_block.png" /><br/><sub>Turntable block: highest stress around the servo-output bosses (deflection exaggerated × 300)</sub></td>
+</tr>
+</table>
+
+Both parts have a large margin, so the **walls can be thinned and the infill reduced** (lighter and faster to print) in the next iteration. The analysis geometry omits cosmetic fillets and M3 holes, which is conservative.
+
+### 3. Torque and tipping ([`cad/checks.py`](cad/checks.py))
+Shoulder at 17 % of servo stall, elbow at 9 %. Tipping safety factor 2.2 forward and 1.6 sideways (see §4).
 
 ## 1. Form: "refined utilitarian"
 
@@ -137,7 +182,11 @@ Print a **focused prototype** first: the turntable, the lid collar and the tower
 ## Files
 
 ```
-cad/robot_v2.py     parametric model (CadQuery): run it to export STEP and STL
+cad/robot_v2.py            concept model (CadQuery)
+cad/robot_v2_detailed.py   detailed model with all bought components → exports_detailed/*.step, *.stl
+cad/packaging_check.py     pairwise interference check in 3 poses
+cad/fea.py                 FEA (Gmsh + scikit-fem) with von Mises plots → fea/
+cad/render_detailed.py     PyVista renders: hero, x-ray, exploded
 cad/render_v2.py    renders
 cad/checks.py       torque and tipping checks
 exports/            robot_v2_assembly.step + STL per part
